@@ -31,6 +31,13 @@ possible_genres = [
     'Animation'
 ]
 
+possible_models = [
+    "XGBoost",
+    "RandomForest",
+    "GradientBoosting",
+    "LinearRegression",
+]
+
 
 def convert_request_dict_to_df(request_dict: dict):
     df_as_dict = OrderedDict()
@@ -47,30 +54,30 @@ def convert_request_dict_to_df(request_dict: dict):
     return pd.DataFrame.from_dict(df_as_dict)
 
 
-def check_for_input_error(reuqest_dict: dict):
+def check_input_error_for_movie(request_dict: dict):
     # Year between 1900 and 2030
-    year = reuqest_dict.get("Year")
+    year = request_dict.get("Year")
     if year is None:
         raise ValueError("Year parameter is missing.")
     if year < 1900 or year > 2030:
         raise ValueError("Year parameter must be between 1900 and 2030.")
 
     # Minutes between 40 and 240
-    minutes = reuqest_dict.get("Minutes")
+    minutes = request_dict.get("Minutes")
     if minutes is None:
         raise ValueError("Minutes parameter is missing.")
     if minutes < 1900 or minutes > 2030:
         raise ValueError("Minutes parameter must be between 40 and 240.")
 
     # Number of votes between 1 and 3_000_000
-    num_votes = reuqest_dict.get("numVotes")
+    num_votes = request_dict.get("numVotes")
     if num_votes is None:
         raise ValueError("numVotes parameter is missing.")
     if num_votes < 1900 or num_votes > 2030:
         raise ValueError("numVotes parameter must be between 1 and 3000000.")
 
     # Acceptable genres
-    genres = reuqest_dict.get["Genres"]
+    genres = request_dict.get["Genres"]
     if genres is None:
         raise ValueError("Genres parameter is missing.")
     for genre in genres:
@@ -83,7 +90,7 @@ def get_predict():
     request_json = request.get_json()
 
     try:
-        check_for_input_error(request_json)
+        check_input_error_for_movie(request_json)
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     except Exception as e:
@@ -94,9 +101,48 @@ def get_predict():
     return jsonify(float(model.predict(df)[0]))
 
 
+def check_input_error_for_model(request_dict: dict):
+    model = request_dict.get("Model")
+    if model is None:
+        raise ValueError("Model parameter is missing.")
+    if model not in possible_models:
+        raise ValueError(f"Model f{model} is invalid. Acceptable models: {possible_models}")
+
+
+@app.route('/select_model', methods=['POST'])
+def select_model():
+    request_json = request.get_json()
+
+    try:
+        check_input_error_for_model(request_json)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    selected_model = request_json["Model"]
+
+    global model
+    if selected_model == "RandomForest":
+        model = joblib.load("../model_rfr.joblib")
+    elif selected_model == "XGBoost":
+        model = joblib.load("../model_xgb.joblib")
+    elif selected_model == "GradientBoosting":
+        model = joblib.load("../model_gbr.joblib")
+    elif selected_model == "LinearRegression":
+        model = joblib.load("../model_lr.joblib")
+
+    return jsonify("Model selected and loaded successfully.")
+
+
 @app.route('/genres', methods=['GET'])
 def get_genres():
     return jsonify(possible_genres)
+
+
+@app.route('/models', methods=['GET'])
+def get_models():
+    return jsonify(possible_models)
 
 
 if __name__ == '__main__':
