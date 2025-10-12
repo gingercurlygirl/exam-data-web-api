@@ -41,6 +41,14 @@ df = pd.DataFrame.from_dict(simulated_api_dict)
 model = joblib.load("lr_model.joblib")
 
 # READ
+# {
+#     "Year": [2015],
+#     "Minutes": [124],
+#     "NumVotes": [200000],
+#     "Genre": ["Drama", "Action"],
+# }
+
+
 @app.route('/predict', methods=['GET'])
 def get_predict():
     y_pred = model.predict(df)[0]
