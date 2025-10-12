@@ -1,58 +1,103 @@
-from flask import Flask, jsonify
+from collections import OrderedDict
+
+from flask import Flask, jsonify, request
 import pandas as pd
 import joblib
 
 app = Flask(__name__)
 
-simulated_api_dict = {
-'Year': [2015],
-'Minutes': [124],
-'Biography': [True],
-'Adventure': [False],
-'Musical': [False],
-'War': [False],
-'Drama': [False],
-'Western': [False],
-'Short': [False],
-'Fantasy': [False],
-'Reality-TV': [False],
-'Romance': [False],
-'Comedy': [False],
-'History': [False],
-'Music': [False],
-'Film-Noir': [False],
-'Family': [False],
-'Crime': [False],
-'Documentary': [False],
-'Action': [False],
-'Horror': [False],
-'Thriller': [False],
-'Sci-Fi': [False],
-'News': [False],
-'Game-Show': [False],
-'Mystery': [False],
-'Adult': [False],
-'Sport': [False],
-'Animation': [False],
-'Talk-Show': [False],
-'numVotes': [200000],
-}
-df = pd.DataFrame.from_dict(simulated_api_dict)
-model = joblib.load("lr_model.joblib")
+model = joblib.load("../model_xgb.joblib")  # XGBoost gives best results
 
-# READ
-# {
-#     "Year": [2015],
-#     "Minutes": [124],
-#     "NumVotes": [200000],
-#     "Genre": ["Drama", "Action"],
-# }
+possible_genres = [
+    'Biography',
+    'Adventure',
+    'Musical',
+    'War',
+    'Drama',
+    'Western',
+    'Fantasy',
+    'Romance',
+    'Comedy',
+    'History',
+    'Family',
+    'Crime',
+    'Documentary',
+    'Action',
+    'Horror',
+    'Thriller',
+    'Sci-Fi',
+    'Mystery',
+    'Sport',
+    'Animation'
+]
+
+
+def convert_request_dict_to_df(request_dict: dict):
+    df_as_dict = OrderedDict()
+    df_as_dict["Year"] = [request_dict["Year"]]
+    df_as_dict["Minutes"] = [request_dict["Minutes"]]
+    # add genres
+    for genre in possible_genres:
+        df_as_dict[genre] = [False]
+    df_as_dict["numVotes"] = [request_dict["numVotes"]]
+
+    for genre in request_dict["Genres"]:
+        df_as_dict[genre][0] = True
+
+    return pd.DataFrame.from_dict(df_as_dict)
+
+
+def check_for_input_error(reuqest_dict: dict):
+    # Year between 1900 and 2030
+    year = reuqest_dict.get("Year")
+    if year is None:
+        raise ValueError("Year parameter is missing.")
+    if year < 1900 or year > 2030:
+        raise ValueError("Year parameter must be between 1900 and 2030.")
+
+    # Minutes between 40 and 240
+    minutes = reuqest_dict.get("Minutes")
+    if minutes is None:
+        raise ValueError("Minutes parameter is missing.")
+    if minutes < 1900 or minutes > 2030:
+        raise ValueError("Minutes parameter must be between 40 and 240.")
+
+    # Number of votes between 1 and 3_000_000
+    num_votes = reuqest_dict.get("numVotes")
+    if num_votes is None:
+        raise ValueError("numVotes parameter is missing.")
+    if num_votes < 1900 or num_votes > 2030:
+        raise ValueError("numVotes parameter must be between 1 and 3000000.")
+
+    # Acceptable genres
+    genres = reuqest_dict.get["Genres"]
+    if genres is None:
+        raise ValueError("Genres parameter is missing.")
+    for genre in genres:
+        if genre not in possible_genres:
+            raise ValueError(f"Genre f{genre} is invalid. Acceptable genres: {possible_genres}")
 
 
 @app.route('/predict', methods=['GET'])
 def get_predict():
-    y_pred = model.predict(df)[0]
-    return jsonify(y_pred)
+    request_json = request.get_json()
+
+    try:
+        check_for_input_error(request_json)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    df = convert_request_dict_to_df(request_json)
+
+    return jsonify(float(model.predict(df)[0]))
+
+
+@app.route('/genres', methods=['GET'])
+def get_genres():
+    return jsonify(possible_genres)
+
 
 if __name__ == '__main__':
     app.run(debug=True)
