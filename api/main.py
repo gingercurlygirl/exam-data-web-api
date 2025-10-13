@@ -66,18 +66,18 @@ def check_input_error_for_movie(request_dict: dict):
     minutes = request_dict.get("Minutes")
     if minutes is None:
         raise ValueError("Minutes parameter is missing.")
-    if minutes < 1900 or minutes > 2030:
+    if minutes < 40 or minutes > 240:
         raise ValueError("Minutes parameter must be between 40 and 240.")
 
     # Number of votes between 1 and 3_000_000
     num_votes = request_dict.get("numVotes")
     if num_votes is None:
         raise ValueError("numVotes parameter is missing.")
-    if num_votes < 1900 or num_votes > 2030:
+    if num_votes < 1 or num_votes > 3000000:
         raise ValueError("numVotes parameter must be between 1 and 3000000.")
 
     # Acceptable genres
-    genres = request_dict.get["Genres"]
+    genres = request_dict.get("Genres")
     if genres is None:
         raise ValueError("Genres parameter is missing.")
     for genre in genres:
