@@ -1,5 +1,10 @@
 # Machine Learning Project from Data to Web API
 
+## Git LFS
+
+This project requires git-lfs support. Install git-lfs according to your OS.
+After cloning the repo run `git lfs fetch --all` and `git lfs checkout` to download files (joblib models).
+
 ## Description
 
 A dataset from the IMDB movies page was used for data analysis so that we can assume the average rating of a certain
